@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BearingFinder — The World's Most Complete Bearing Database</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8f9fa; color: #1a1a1a; }
+    header { background: #ffffff; border-bottom: 1px solid #e5e7eb; padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; }
+    .logo { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; }
+    .logo span { color: #1D9E75; }
+    .tagline { font-size: 13px; color: #6b7280; }
+    .hero { background: #ffffff; border-bottom: 1px solid #e5e7eb; padding: 2.5rem 2rem; text-align: center; }
+    .hero h1 { font-size: 32px; font-weight: 600; letter-spacing: -0.5px; margin-bottom: 8px; }
+    .hero p { font-size: 16px; color: #6b7280; margin-bottom: 1.5rem; }
+    .search-wrap { max-width: 600px; margin: 0 auto; display: flex; gap: 8px; }
+    .search-wrap input { flex: 1; padding: 12px 16px; border: 1.5px solid #d1d5db; border-radius: 8px; font-size: 15px; outline: none; }
+    .search-wrap input:focus { border-color: #1D9E75; }
+    .search-wrap button { padding: 12px 24px; background: #1D9E75; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 500; cursor: pointer; }
+    .search-wrap button:hover { background: #0F6E56; }
+    .main { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 2rem; }
+    .stat { background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 1.25rem; text-align: center; }
+    .stat-num { font-size: 32px; font-weight: 600; color: #1D9E75; }
+    .stat-label { font-size: 13px; color: #6b7280; margin-top: 4px; }
+    .filters { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .filter-btn { padding: 6px 16px; border: 1px solid #d1d5db; border-radius: 20px; font-size: 13px; background: white; color: #6b7280; cursor: pointer; transition: all 0.15s; }
+    .filter-btn:hover { border-color: #1D9E75; color: #1D9E75; }
+    .filter-btn.active { background: #E1F5EE; color: #0F6E56; border-color: #5DCAA5; font-weight: 500; }
+    .results-header { font-size: 13px; color: #6b7280; margin-bottom: 1rem; }
+    .bearing-card { background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 12px; transition: border-color 0.15s, box-shadow 0.15s; }
+    .bearing-card:hover { border-color: #1D9E75; box-shadow: 0 2px 8px rgba(29,158,117,0.08); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .part-number { font-size: 20px; font-weight: 600; }
+    .mfr-badge { font-size: 12px; padding: 4px 12px; background: #E1F5EE; color: #0F6E56; border-radius: 20px; font-weight: 500; }
+    .bearing-desc { font-size: 14px; color: #4b5563; margin-bottom: 14px; line-height: 1.6; }
+    .specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .spec { background: #f8f9fa; border-radius: 8px; padding: 8px 12px; }
+    .spec-label { font-size: 11px; color: #9ca3af; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .spec-value { font-size: 14px; font-weight: 500; }
+    .card-bottom { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f3f4f6; padding-top: 12px; }
+    .category-tag { font-size: 12px; color: #9ca3af; }
+    .seal-badge { font-size: 11px; padding: 2px 8px; background: #f3f4f6; color: #6b7280; border-radius: 20px; margin-left: 8px; }
+    .price-btn { padding: 8px 18px; background: #1D9E75; color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none; display: inline-block; }
+    .price-btn:hover { background: #0F6E56; }
+    .loading { text-align: center; padding: 4rem; color: #6b7280; }
+    .spinner { width: 32px; height: 32px; border: 3px solid #e5e7eb; border-top-color: #1D9E75; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 1rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .empty { text-align: center; padding: 4rem; color: #6b7280; }
+    footer { text-align: center; padding: 2rem; font-size: 13px; color: #9ca3af; border-top: 1px solid #e5e7eb; margin-top: 2rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Bearing<span>Finder</span></div>
+  <div class="tagline">The world's most complete bearing database</div>
+</header>
+
+<div class="hero">
+  <h1>Find the right bearing, instantly</h1>
+  <p>Search by part number, specification, manufacturer, or machine type</p>
+  <div class="search-wrap">
+    <input type="text" id="search-input" placeholder="Try '6205', 'SKF', 'slurry pump'..." />
+    <button onclick="runSearch()">Search</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="stats">
+    <div class="stat"><div class="stat-num" id="stat-bearings">—</div><div class="stat-label">Bearings indexed</div></div>
+    <div class="stat"><div class="stat-num" id="stat-mfr">—</div><div class="stat-label">Manufacturers</div></div>
+    <div class="stat"><div class="stat-num" id="stat-sellers">—</div><div class="stat-label">Sellers tracked</div></div>
+  </div>
+
+  <div class="filters" id="filters"></div>
+  <div class="results-header" id="results-header"></div>
+  <div id="results">
+    <div class="loading">
+      <div class="spinner"></div>
+      Loading bearings...
+    </div>
+  </div>
+</div>
+
+<footer>BearingFinder &copy; 2026 — Built for the people who keep the world turning</footer>
+
+<script>
+  const BASE = 'https://uzgrqgxjywucmnctrxtw.supabase.co/rest/v1';
+  const KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6Z3JxZ3hqeXd1Y21uY3RyeHR3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcyNDMwNTQsImV4cCI6MjA5MjgxOTA1NH0.Z8qbGToevmJW6BX8zuI-2M0K_NJ26SJ-YrECWwUGX8s';
+  const H    = { apikey: KEY, Authorization: 'Bearer ' + KEY };
+
+  let allBearings = [], activeFilter = 'all';
+
+  async function get(path) {
+    const r = await fetch(BASE + path, { headers: H });
+    if (!r.ok) throw new Error(await r.text());
+    return r.json();
+  }
+
+  async function init() {
+    try {
+      const [bearings, mfrs, cats, sellers] = await Promise.all([
+        get('/bearings?select=*,manufacturers(name),categories(name)&order=part_number'),
+        get('/manufacturers?select=id,name'),
+        get('/categories?select=id,name'),
+        get('/sellers?select=id,name')
+      ]);
+      allBearings = bearings;
+      document.getElementById('stat-bearings').textContent = bearings.length;
+      document.getElementById('stat-mfr').textContent = mfrs.length;
+      document.getElementById('stat-sellers').textContent = sellers.length;
+      buildFilters(cats);
+      renderBearings(bearings);
+    } catch(e) {
+      document.getElementById('results').innerHTML = `<div class="empty">Could not load data: ${e.message}</div>`;
+    }
+  }
+
+  function buildFilters(cats) {
+    document.getElementById('filters').innerHTML =
+      '<button class="filter-btn active" onclick="setFilter(\'all\',this)">All types</button>' +
+      cats.map(c => `<button class="filter-btn" onclick="setFilter('${c.id}',this)">${c.name.split(' ')[0]}</button>`).join('');
+  }
+
+  function setFilter(id, btn) {
+    activeFilter = id;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    runSearch();
+  }
+
+  function runSearch() {
+    const term = document.getElementById('search-input').value.toLowerCase();
+    let results = activeFilter === 'all' ? allBearings : allBearings.filter(b => b.category_id === activeFilter);
+    if (term) results = results.filter(b =>
+      b.part_number.toLowerCase().includes(term) ||
+      (b.description || '').toLowerCase().includes(term) ||
+      (b.manufacturers?.name || '').toLowerCase().includes(term) ||
+      (b.material || '').toLowerCase().includes(term)
+    );
+    renderBearings(results);
+  }
+
+  function renderBearings(list) {
+    document.getElementById('results-header').textContent = `${list.length} bearing${list.length !== 1 ? 's' : ''} found`;
+    if (!list.length) {
+      document.getElementById('results').innerHTML = '<div class="empty">No bearings match your search. Try a different term.</div>';
+      return;
+    }
+    document.getElementById('results').innerHTML = list.map(b => `
+      <div class="bearing-card">
+        <div class="card-top">
+          <div>
+            <span class="part-number">${b.part_number}</span>
+            ${b.seal_type ? `<span class="seal-badge">${b.seal_type.split(' ')[0]}</span>` : ''}
+          </div>
+          <span class="mfr-badge">${b.manufacturers?.name || 'Unknown'}</span>
+        </div>
+        <div class="bearing-desc">${b.description || 'No description available.'}</div>
+        <div class="specs">
+          ${b.bore_diameter_mm ? `<div class="spec"><div class="spec-label">Bore</div><div class="spec-value">${b.bore_diameter_mm} mm</div></div>` : ''}
+          ${b.outer_diameter_mm ? `<div class="spec"><div class="spec-label">Outer dia.</div><div class="spec-value">${b.outer_diameter_mm} mm</div></div>` : ''}
+          ${b.width_mm ? `<div class="spec"><div class="spec-label">Width</div><div class="spec-value">${b.width_mm} mm</div></div>` : ''}
+          ${b.max_rpm ? `<div class="spec"><div class="spec-label">Max RPM</div><div class="spec-value">${b.max_rpm.toLocaleString()}</div></div>` : ''}
+          ${b.load_rating_dynamic_kn ? `<div class="spec"><div class="spec-label">Dynamic load</div><div class="spec-value">${b.load_rating_dynamic_kn} kN</div></div>` : ''}
+          ${b.material ? `<div class="spec"><div class="spec-label">Material</div><div class="spec-value">${b.material}</div></div>` : ''}
+        </div>
+        <div class="card-bottom">
+          <span class="category-tag">${b.categories?.name || ''}</span>
+          <a class="price-btn" href="https://www.google.com/search?q=${encodeURIComponent(b.part_number + ' bearing buy')}" target="_blank">Find prices →</a>
+        </div>
+      </div>`).join('');
+  }
+
+  document.getElementById('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); });
+  init();
+</script>
+</body>
+</html>
